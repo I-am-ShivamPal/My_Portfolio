@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import Image from "next/image";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   Activity,
@@ -17,6 +17,17 @@ import { DashboardShell } from "@/src/components/dashboard/DashboardShell";
 import { GithubIcon, LinkedinIcon } from "@/src/components/ui/SocialIcons";
 import { CONTACT_INFO } from "@/src/data/contact";
 import { PROJECTS } from "@/src/data/projects";
+
+const NeuralBrain3D = dynamic(
+  () =>
+    import("@/src/components/dashboard/NeuralBrain3D").then(
+      (mod) => mod.NeuralBrain3D
+    ),
+  {
+    ssr: false,
+    loading: () => <div className="brain-media" aria-hidden="true" />,
+  }
+);
 
 function BarSparkline({ heights }: { heights: number[] }) {
   const gradId = useId();
@@ -184,16 +195,7 @@ export default function HomePage() {
           <div className="brain-orbit orbit-one" aria-hidden="true" />
           <div className="brain-orbit orbit-two" aria-hidden="true" />
 
-          <div className="brain-media">
-            <Image
-              src="/images/ai-brain.jpg"
-              alt="Glowing 3D AI neural brain visualization"
-              width={440}
-              height={440}
-              loading="eager"
-              className="brain-image"
-            />
-          </div>
+          <NeuralBrain3D className="brain-media" />
 
           <span className="orbit-node node-one" aria-hidden="true" />
           <span className="orbit-node node-two" aria-hidden="true" />

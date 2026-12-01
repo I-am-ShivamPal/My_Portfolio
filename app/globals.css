@@ -571,18 +571,31 @@ button {
 
 .brain-media {
   position: relative;
+  z-index: 2;
   width: min(335px, 100%);
   aspect-ratio: 1 / 1;
   margin: -6px 0 0 12px;
   display: grid;
   place-items: center;
-  mix-blend-mode: screen;
+  cursor: grab;
+  touch-action: none;
+}
+
+.brain-media.is-dragging {
+  cursor: grabbing;
+}
+
+.brain-canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
 }
 
 .brain-image {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  mix-blend-mode: screen;
   -webkit-mask-image: radial-gradient(
     ellipse 68% 62% at 50% 50%,
     black 34%,
@@ -606,6 +619,7 @@ button {
   border-radius: 50%;
   background: #60a5fa;
   box-shadow: 0 0 12px 2px rgba(96, 165, 250, 0.85);
+  pointer-events: none;
 }
 
 .node-one {
@@ -1004,12 +1018,12 @@ button {
     max-height: 100vh;
     max-height: 100svh;
     max-height: 100dvh;
-    padding: clamp(20px, 4.2vh, 56px) clamp(20px, 3.2vw, 48px) clamp(18px, 3.8vh, 48px);
+    padding: clamp(6px, 1.1vh, 18px) clamp(8px, 1.4vw, 24px);
     overflow: hidden;
   }
 
   .browser-frame {
-    height: clamp(530px, 84dvh, 650px);
+    height: clamp(515px, 88dvh, 635px);
     max-height: 100%;
     margin: 0 auto;
     display: flex;
@@ -1018,27 +1032,27 @@ button {
 
   .browser-toolbar {
     flex-shrink: 0;
-    height: clamp(44px, 5.8vh, 52px);
-    margin-bottom: clamp(10px, 1.4vh, 14px);
+    height: clamp(42px, 5vh, 48px);
+    margin-bottom: clamp(8px, 1.1vh, 12px);
   }
 
   .dashboard {
     flex: 1 1 auto;
     min-height: 0;
-    padding: clamp(14px, 2.2vh, 20px) clamp(18px, 2.2vw, 24px) clamp(14px, 2.2vh, 22px);
+    padding: clamp(12px, 1.8vh, 18px) clamp(18px, 2.2vw, 24px);
     display: flex;
     flex-direction: column;
   }
 
   .dashboard-header {
     flex-shrink: 0;
-    min-height: 36px;
+    min-height: 34px;
   }
 
   .dashboard-body {
     flex: 1 1 auto;
     min-height: 0;
-    margin-top: clamp(12px, 2vh, 20px);
+    margin-top: clamp(10px, 1.5vh, 16px);
     overflow: visible;
   }
 
@@ -1052,58 +1066,58 @@ button {
   }
 
   .brain-visual {
-    min-height: clamp(200px, 28vh, 295px);
-    margin-top: clamp(6px, 1.1vh, 12px);
+    min-height: clamp(190px, 25vh, 260px);
+    margin-top: clamp(6px, 1vh, 10px);
   }
 
   .brain-media {
-    width: min(325px, 33vh, 100%);
+    width: min(300px, 31vh, 100%);
   }
 
   .orbit-one {
-    width: min(280px, 30vh);
-    height: min(280px, 30vh);
+    width: min(260px, 28vh);
+    height: min(260px, 28vh);
   }
 
   .orbit-two {
-    width: min(335px, 36vh);
-    height: min(335px, 36vh);
+    width: min(310px, 33vh);
+    height: min(310px, 33vh);
   }
 
   .workspace-column {
-    gap: clamp(10px, 1.8vh, 18px);
+    gap: clamp(8px, 1.3vh, 14px);
   }
 
   .section-heading {
-    margin-bottom: clamp(8px, 1.2vh, 12px);
+    margin-bottom: clamp(6px, 0.9vh, 10px);
   }
 
   .metric-card {
-    min-height: clamp(84px, 11.2vh, 114px);
-    padding: clamp(9px, 1.2vh, 13px) 13px clamp(8px, 1vh, 11px);
+    min-height: clamp(80px, 10vh, 102px);
+    padding: clamp(8px, 1vh, 11px) 13px clamp(7px, 0.9vh, 10px);
   }
 
   .metric-chart {
-    height: clamp(22px, 3vh, 30px);
+    height: clamp(20px, 2.8vh, 28px);
     margin-top: 4px;
   }
 
   .action-list {
-    gap: clamp(6px, 1vh, 10px);
+    gap: clamp(6px, 0.8vh, 8px);
   }
 
   .action-button,
   .action-button.primary {
-    padding: clamp(8px, 1.2vh, 12px) 13px;
+    padding: clamp(7px, 1vh, 10px) 13px;
   }
 
   .projects-header {
-    margin-bottom: clamp(8px, 1.2vh, 12px);
+    margin-bottom: clamp(6px, 0.9vh, 10px);
   }
 
   .project-card {
-    min-height: clamp(114px, 15vh, 154px);
-    padding: clamp(11px, 1.5vh, 15px) 13px 32px;
+    min-height: clamp(110px, 13.5vh, 138px);
+    padding: clamp(10px, 1.3vh, 13px) 13px 30px;
   }
 
   .projects-archive-column {
@@ -1234,6 +1248,88 @@ button {
   .orbit-two {
     width: 280px;
     height: 280px;
+  }
+}
+
+/* Scale up the floating browser frame proportionally on desktop viewports */
+@media (min-width: 1181px) and (min-height: 580px) {
+  .browser-frame {
+    width: 1080px;
+    height: 525px;
+    max-height: none;
+    zoom: 1.08;
+  }
+}
+
+@media (min-width: 1280px) and (min-height: 620px) {
+  .browser-frame {
+    width: 1080px;
+    height: 520px;
+    max-height: none;
+    zoom: 1.16;
+  }
+}
+
+@media (min-width: 1360px) and (min-height: 670px) {
+  .browser-frame {
+    width: 1080px;
+    height: 530px;
+    max-height: none;
+    zoom: 1.23;
+  }
+}
+
+@media (min-width: 1440px) and (min-height: 720px) {
+  .browser-frame {
+    width: 1080px;
+    height: 540px;
+    max-height: none;
+    zoom: 1.29;
+  }
+}
+
+@media (min-width: 1510px) and (min-height: 780px) {
+  .browser-frame {
+    width: 1080px;
+    height: 555px;
+    max-height: none;
+    zoom: 1.36;
+  }
+}
+
+@media (min-width: 1640px) and (min-height: 860px) {
+  .browser-frame {
+    width: 1080px;
+    height: 570px;
+    max-height: none;
+    zoom: 1.46;
+  }
+}
+
+@media (min-width: 1780px) and (min-height: 920px) {
+  .browser-frame {
+    width: 1080px;
+    height: 575px;
+    max-height: none;
+    zoom: 1.55;
+  }
+}
+
+@media (min-width: 1860px) and (min-height: 980px) {
+  .browser-frame {
+    width: 1080px;
+    height: 580px;
+    max-height: none;
+    zoom: 1.64;
+  }
+}
+
+@media (min-width: 2200px) and (min-height: 1180px) {
+  .browser-frame {
+    width: 1080px;
+    height: 600px;
+    max-height: none;
+    zoom: 1.9;
   }
 }
 
