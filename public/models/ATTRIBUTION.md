@@ -1,4 +1,5 @@
 # 3D Brain Model Attribution
 
-- **Source geometry**: Colin 27 average brain cortical pial surfaces (`lh.pial` / `rh.pial`) provided with AFNI (`freesurff.Obj` prepared by Josh Moller-Mara, archived in `alperbayram/3DBrainmodel`).
-- **Optimization**: Converted to binary glTF (`brain.glb`), centered and normalized, simplified to 49,146 triangles (24,577 vertices), and quantized (`KHR_mesh_quantization`) using `glTF-Transform` for lightweight web rendering.
+- **Source geometry**: Segmented 3D human neuroanatomy (`brain.glb`) from [`itayinbarr/brainproject`](https://github.com/itayinbarr/brainproject), derived from **Z-Anatomy** and **BodyParts3D / DBCLS** (cerebral cortex gyri/sulci, cerebellum, brainstem, deep nuclei, and white-matter tracts).
+- **License**: Creative Commons Attribution-ShareAlike 4.0 International (**CC BY-SA 4.0**).
+- **Draco decoder**: Local Three.js glTF Draco decoder assets served from `/draco/`.

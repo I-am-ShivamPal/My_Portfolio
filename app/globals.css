@@ -1120,100 +1120,11 @@ button {
     padding: clamp(10px, 1.3vh, 13px) 13px 30px;
   }
 
-  .projects-archive-column {
-    gap: clamp(8px, 1.2vh, 12px);
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
-  }
-
-  .archive-thumb-frame {
-    height: clamp(62px, 9vh, 86px);
-    margin-bottom: clamp(6px, 1vh, 10px);
-  }
-
-  .archive-card {
-    padding: clamp(9px, 1.2vh, 12px);
-  }
-
-  .archive-card-footer {
-    margin-top: clamp(6px, 1vh, 10px);
-    padding-top: clamp(6px, 0.9vh, 8px);
-  }
-
   .case-study-shell {
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
-  }
-
-  .experience-column {
-    gap: clamp(8px, 1.2vh, 12px);
-  }
-
-  .timeline-track {
-    flex: 1 1 auto;
-    min-height: 0;
-    gap: clamp(7px, 1.05vh, 10px);
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
-  }
-
-  .timeline-card {
-    padding: clamp(8px, 1.05vh, 11px) 14px;
-  }
-
-  .skills-column {
-    gap: clamp(6px, 0.95vh, 11px);
-    overflow: visible;
-  }
-
-  .pipeline-panel {
-    padding: clamp(7px, 0.9vh, 10px) 14px;
-  }
-
-  .pipeline-panel-head {
-    margin-bottom: clamp(5px, 0.75vh, 9px);
-  }
-
-  .skills-grid {
-    gap: clamp(6px, 0.95vh, 10px);
-  }
-
-  .skill-card {
-    padding: clamp(7px, 0.95vh, 11px) 12px;
-    gap: clamp(6px, 0.85vh, 9px);
-  }
-
-  .contact-column {
-    gap: clamp(6px, 0.95vh, 11px);
-    overflow: visible;
-  }
-
-  .contact-grid {
-    flex: 1 1 auto;
-    min-height: 0;
-    gap: clamp(10px, 1.3vw, 14px);
-  }
-
-  .contact-panel {
-    min-height: 0;
-    padding: clamp(10px, 1.35vh, 15px) 15px;
-    gap: clamp(8px, 1.05vh, 12px);
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
-  }
-
-  .contact-network-svg {
-    height: clamp(50px, 7vh, 76px);
-  }
-
-  .contact-field textarea {
-    min-height: clamp(54px, 7.6vh, 78px);
   }
 }
 
@@ -1894,6 +1805,132 @@ button {
 .reset-filters-btn:hover {
   background: #2563ff;
   color: #ffffff;
+}
+
+@media (min-width: 981px) {
+  .projects-archive-column {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: visible;
+    gap: clamp(6px, 1vh, 11px);
+    padding: 0;
+  }
+
+  .archive-header .eyebrow {
+    margin: 0 0 3px;
+    font-size: 9.5px;
+  }
+
+  .archive-title-block h1 {
+    font-size: clamp(20px, 1.8vw, 25px);
+    line-height: 1.08;
+  }
+
+  .archive-description {
+    margin-top: 3px;
+    max-width: 78ch;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .archive-stat-pill,
+  .archive-status-pill {
+    padding: 5px 10px;
+    font-size: 10.5px;
+  }
+
+  .archive-controls {
+    gap: 10px;
+  }
+
+  .filter-pill {
+    padding: 5px 11px;
+    font-size: 10.5px;
+  }
+
+  .archive-search-box {
+    width: min(260px, 100%);
+    height: 30px;
+  }
+
+  .archive-search-box input {
+    font-size: 11px;
+  }
+
+  .archive-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: clamp(9px, 1.1vw, 13px);
+    align-content: stretch;
+  }
+
+  .archive-card {
+    padding: clamp(8px, 1vh, 11px) 10px;
+    border-radius: 15px;
+  }
+
+  .archive-card-top {
+    margin-bottom: clamp(5px, 0.7vh, 7px);
+  }
+
+  .archive-project-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+
+  .project-mark-svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .archive-card-category {
+    padding: 3px 7px;
+    font-size: 9px;
+  }
+
+  .archive-thumb-frame {
+    height: clamp(52px, 7.6vh, 78px);
+    margin-bottom: clamp(6px, 0.85vh, 9px);
+    border-radius: 10px;
+  }
+
+  .archive-card-body h2 {
+    font-size: 12.5px;
+    line-height: 1.2;
+  }
+
+  .archive-card-body p {
+    margin: 3px 0 6px;
+    font-size: 10px;
+    line-height: 1.32;
+  }
+
+  .archive-tech-list {
+    gap: 4px;
+  }
+
+  .archive-tech-tag {
+    padding: 2px 6px;
+    font-size: 8.8px;
+    line-height: 1.2;
+  }
+
+  .archive-card-footer {
+    margin-top: clamp(6px, 0.85vh, 9px);
+    padding-top: clamp(5px, 0.75vh, 7px);
+  }
+
+  .case-study-link {
+    padding: 5px 9px;
+    border-radius: 9px;
+    font-size: 10px;
+  }
+
+  .archive-empty-state {
+    flex: 1 1 auto;
+    min-height: 180px;
+  }
 }
 
 /* Case Study Route */
@@ -3075,6 +3112,110 @@ button {
   color: #60a5fa;
 }
 
+@media (min-width: 981px) {
+  .experience-column {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: visible;
+    gap: clamp(6px, 1vh, 11px);
+    padding: 0;
+  }
+
+  .experience-header .eyebrow {
+    margin: 0 0 3px;
+    font-size: 9.5px;
+  }
+
+  .experience-title-block h1 {
+    font-size: clamp(20px, 1.8vw, 25px);
+    line-height: 1.08;
+  }
+
+  .experience-intro {
+    margin-top: 3px;
+    max-width: 82ch;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .timeline-track {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: visible;
+    gap: clamp(7px, 1.05vh, 12px);
+    padding: 0;
+  }
+
+  .timeline-item {
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .timeline-node {
+    width: 9px;
+    height: 9px;
+    margin-top: 13px;
+  }
+
+  .timeline-item:not(:last-child) .timeline-rail::after {
+    top: 20px;
+    bottom: -18px;
+  }
+
+  .timeline-card {
+    padding: clamp(7px, 1.05vh, 12px) 13px;
+    gap: clamp(4px, 0.65vh, 7px);
+    border-radius: 14px;
+  }
+
+  .timeline-org-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .org-mark-svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .timeline-role-meta h2 {
+    font-size: 12.5px;
+    line-height: 1.2;
+  }
+
+  .placeholder-badge {
+    padding: 2px 6px;
+    font-size: 8.5px;
+  }
+
+  .timeline-org-name {
+    margin-top: 1px;
+    font-size: 10.5px;
+  }
+
+  .timeline-meta-chip {
+    padding: 3px 7px;
+    font-size: 9px;
+  }
+
+  .timeline-highlights {
+    font-size: 10px;
+    line-height: 1.32;
+    gap: 2px;
+  }
+
+  .timeline-tech-row {
+    gap: 5px;
+    padding-top: 1px;
+  }
+
+  .timeline-tech-pill {
+    padding: 2.5px 7px;
+    font-size: 9px;
+  }
+}
+
 @media (max-width: 980px) {
   .timeline-card-header {
     align-items: flex-start;
@@ -3385,6 +3526,129 @@ button {
 .skill-tech-pill:hover {
   border-color: rgba(96, 165, 250, 0.45);
   background: rgba(37, 99, 255, 0.14);
+}
+
+@media (min-width: 981px) {
+  .skills-column {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: visible;
+    gap: clamp(6px, 0.95vh, 11px);
+    padding: 0;
+  }
+
+  .skills-header {
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .skills-header .eyebrow {
+    margin: 0 0 3px;
+    font-size: 9.5px;
+  }
+
+  .skills-title-block {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .skills-title-block h1 {
+    font-size: clamp(20px, 1.8vw, 25px);
+    line-height: 1.08;
+  }
+
+  .skills-intro {
+    margin-top: 3px;
+    max-width: 82ch;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .skills-header .archive-meta-badges {
+    flex-shrink: 0;
+  }
+
+  .pipeline-panel {
+    padding: clamp(6px, 0.85vh, 10px) 13px clamp(7px, 0.9vh, 11px);
+    border-radius: 14px;
+  }
+
+  .pipeline-panel-head {
+    margin-bottom: clamp(4px, 0.7vh, 8px);
+  }
+
+  .pipeline-panel-head .section-heading h2 {
+    font-size: 12.5px;
+  }
+
+  .pipeline-flow-caption {
+    font-size: 9.5px;
+  }
+
+  .pipeline-stages {
+    gap: 8px;
+  }
+
+  .pipeline-connector-svg {
+    top: 4px;
+  }
+
+  .pipeline-stage-node {
+    gap: 4px;
+  }
+
+  .pipeline-node-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+
+  .pipeline-stage-copy strong {
+    font-size: 10.5px;
+  }
+
+  .pipeline-stage-copy > span {
+    margin-top: 1px;
+    font-size: 9px;
+  }
+
+  .skills-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: clamp(7px, 1vh, 11px);
+    align-content: stretch;
+  }
+
+  .skill-card {
+    padding: clamp(7px, 0.95vh, 11px) 11px;
+    gap: clamp(5px, 0.8vh, 8px);
+    border-radius: 14px;
+  }
+
+  .skill-card-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+
+  .skill-card-title h2 {
+    font-size: 12px;
+  }
+
+  .skill-card-title span {
+    font-size: 9.5px;
+  }
+
+  .skill-pill-list {
+    gap: 5px;
+  }
+
+  .skill-tech-pill {
+    padding: 3.5px 8px;
+    gap: 5px;
+    font-size: 9.5px;
+  }
 }
 
 @media (max-width: 980px) {
@@ -3847,6 +4111,154 @@ button {
 .contact-backend-note {
   color: #8496ad;
   font-size: 10px;
+}
+
+@media (min-width: 981px) {
+  .contact-column {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: visible;
+    gap: clamp(6px, 0.9vh, 10px);
+    padding: 0;
+  }
+
+  .contact-header {
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: nowrap;
+  }
+
+  .contact-header .eyebrow {
+    margin: 0 0 3px;
+    font-size: 9.5px;
+  }
+
+  .contact-title-block {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .contact-title-block h1 {
+    font-size: clamp(20px, 1.8vw, 25px);
+    line-height: 1.08;
+  }
+
+  .contact-intro {
+    margin-top: 3px;
+    max-width: 100%;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .contact-header .archive-meta-badges {
+    flex-shrink: 0;
+  }
+
+  .contact-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    gap: clamp(12px, 1.4vw, 16px);
+  }
+
+  .contact-panel {
+    min-height: 0;
+    overflow: hidden;
+    padding: clamp(9px, 1.15vh, 12px) 14px;
+    gap: clamp(6px, 0.85vh, 9px);
+    border-radius: 16px;
+  }
+
+  .contact-panel-head .section-heading h2 {
+    font-size: 12.5px;
+  }
+
+  .contact-channels-list {
+    gap: clamp(5px, 0.7vh, 7px);
+  }
+
+  .contact-channel-card {
+    padding: clamp(6px, 0.8vh, 8px) 11px;
+    gap: 9px;
+    border-radius: 11px;
+  }
+
+  .contact-channel-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .contact-channel-meta span {
+    font-size: 9px;
+  }
+
+  .contact-channel-meta a,
+  .contact-channel-meta strong {
+    margin-top: 1px;
+    font-size: 11px;
+  }
+
+  .contact-mini-btn {
+    padding: 4px 8px;
+    font-size: 9.5px;
+  }
+
+  .contact-network-box {
+    padding: 7px 11px 6px;
+    border-radius: 11px;
+  }
+
+  .contact-network-svg {
+    height: clamp(42px, 6.2vh, 56px);
+  }
+
+  .contact-form {
+    gap: clamp(6px, 0.85vh, 9px);
+  }
+
+  .contact-form-row {
+    gap: 10px;
+  }
+
+  .contact-field {
+    gap: 3px;
+  }
+
+  .contact-field label {
+    font-size: 10px;
+  }
+
+  .contact-field input {
+    padding: clamp(6px, 0.85vh, 8px) 11px;
+    border-radius: 9px;
+    font-size: 11px;
+  }
+
+  .contact-field:has(textarea) {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .contact-field textarea {
+    flex: 1 1 auto;
+    padding: clamp(6px, 0.85vh, 8px) 11px;
+    border-radius: 9px;
+    font-size: 11px;
+    min-height: clamp(42px, 6vh, 60px);
+    height: auto;
+    resize: none;
+  }
+
+  .contact-submit-btn {
+    padding: 8px 16px;
+    font-size: 11px;
+  }
+
+  .contact-backend-note {
+    font-size: 9.5px;
+  }
 }
 
 @media (max-width: 980px) {

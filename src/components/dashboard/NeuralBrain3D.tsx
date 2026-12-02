@@ -78,8 +78,8 @@ function createGlowTexture(): THREE.CanvasTexture | null {
     size / 2
   );
   grad.addColorStop(0, "rgba(255, 255, 255, 1)");
-  grad.addColorStop(0.24, "rgba(186, 230, 253, 0.94)");
-  grad.addColorStop(0.55, "rgba(56, 189, 248, 0.34)");
+  grad.addColorStop(0.22, "rgba(186, 230, 253, 0.96)");
+  grad.addColorStop(0.54, "rgba(56, 189, 248, 0.36)");
   grad.addColorStop(1, "rgba(37, 99, 255, 0)");
 
   ctx.fillStyle = grad;
@@ -90,11 +90,85 @@ function createGlowTexture(): THREE.CanvasTexture | null {
   return texture;
 }
 
-interface CurvedEdge {
-  points: Array<{ x: number; y: number; z: number }>;
+type BrainPartKind = "cortex" | "cerebellum" | "brainstem" | "tracts" | "deep";
+
+interface ClassifiedMesh {
+  key: string;
+  geometry: THREE.BufferGeometry;
+  kind: BrainPartKind;
 }
 
-interface SurfaceNeuralGraph {
+function classifyAnatomyMesh(rawName: string): BrainPartKind | null {
+  const n = rawName.toLowerCase();
+
+  // Skip outer dura membranes, sinuses, vascular trees, and peripheral facial/spinal nerves
+  if (/sinus|falx|tentorium|venous_plexus/.test(n)) {
+    return null;
+  }
+  if (/artery|branches/.test(n)) {
+    return null;
+  }
+  if (
+    /mandibular|alveolar|buccal|mental_nerve|maxillary_nerve|ophthalmic_nerve|abducens_nerve|accessory_nerve|facial_nerve|hypoglossal_nerve|trochlear_nerve|vagus_nerve|vestibular_nerve|trigeminal_nerve|oculomotor_nerve|olfactory_nerve|optic_nerve|optic_chiasm|optic_tract|lingual_nerve/.test(
+      n
+    )
+  ) {
+    return null;
+  }
+  // White matter bulk volume would obscure the crisp internal tracts
+  if (/white_matter_of_telencephalon/.test(n)) {
+    return null;
+  }
+
+  if (
+    /cerebell|vermis|flocculus|declive|culmen|lingula|tonsil|biventral|gracile|quadrangular|semilunar/.test(
+      n
+    )
+  ) {
+    return "cerebellum";
+  }
+
+  if (
+    /pons|midbrain|medulla|olive|pyramid|colliculus|interpeduncular|aqueduct|base_of_peduncle/.test(
+      n
+    )
+  ) {
+    return "brainstem";
+  }
+
+  if (
+    /tract|fasciculus|radiation|commissure|corpus_callosum|fornix|lemniscus|stria_/.test(
+      n
+    )
+  ) {
+    return "tracts";
+  }
+
+  if (
+    /gyrus|gyri|sulcus|sulci|pole|lobule|insula|cuneus|precuneus|opercul|lat_fis|temporal_plane/.test(
+      n
+    )
+  ) {
+    return "cortex";
+  }
+
+  if (
+    /hippocampus|thalamus|pulvinar|nucleus|nuclei|caudate|putamen|globus|substantia|ventricle|septum|hypothalamus|geniculate|mamillary|habenula|pineal|hypophysis|choroid|basolateral|corticomedial/.test(
+      n
+    )
+  ) {
+    return "deep";
+  }
+
+  return null;
+}
+
+interface CurvedEdge {
+  points: Array<{ x: number; y: number; z: number }>;
+  isDeep: boolean;
+}
+
+interface NeuralGraph {
   nodePositions: Float32Array;
   nodeColors: Float32Array;
   linePositions: Float32Array;
@@ -105,43 +179,73 @@ interface SurfaceNeuralGraph {
     speed: number;
     phase: number;
     reverse: boolean;
+    isViolet: boolean;
   }>;
 }
 
-function buildSurfaceNeuralGraph(meshes: THREE.Mesh[]): SurfaceNeuralGraph {
-  const rand = mulberry32(90421);
-  const candidates: Array<{ x: number; y: number; z: number }> = [];
+function buildNeuralGraph(
+  parts: ClassifiedMesh[],
+  center: THREE.Vector3,
+  scale: number
+): NeuralGraph {
+  const rand = mulberry32(73109);
+  const surfaceCandidates: Array<{ x: number; y: number; z: number }> = [];
+  const deepCandidates: Array<{ x: number; y: number; z: number }> = [];
 
-  for (const mesh of meshes) {
-    const pos = mesh.geometry?.attributes?.position;
+  for (const part of parts) {
+    const pos = part.geometry.attributes?.position;
     if (!pos) continue;
-    const step = Math.max(1, Math.floor(pos.count / 900));
-    for (let i = 0; i < pos.count; i += step) {
-      const x = pos.getX(i);
-      const y = pos.getY(i);
-      const z = pos.getZ(i);
-      // Prefer outer gyri ridges (higher radial distance from center)
-      if (Math.hypot(x, y, z) > 0.62) {
-        candidates.push({ x, y, z });
+
+    if (part.kind === "cortex" || part.kind === "cerebellum") {
+      const step = Math.max(1, Math.floor(pos.count / 36));
+      for (let i = 0; i < pos.count; i += step) {
+        const x = (pos.getX(i) - center.x) * scale;
+        const y = (pos.getY(i) - center.y) * scale;
+        const z = (pos.getZ(i) - center.z) * scale;
+        if (Math.hypot(x, y, z) > 0.48) {
+          surfaceCandidates.push({ x, y, z });
+        }
+      }
+    } else if (part.kind === "tracts" || part.kind === "deep") {
+      const step = Math.max(1, Math.floor(pos.count / 45));
+      for (let i = 0; i < pos.count; i += step) {
+        const x = (pos.getX(i) - center.x) * scale;
+        const y = (pos.getY(i) - center.y) * scale;
+        const z = (pos.getZ(i) - center.z) * scale;
+        deepCandidates.push({ x, y, z });
       }
     }
   }
 
-  // Pick well-spaced cortical surface nodes
-  const nodes: Array<{ x: number; y: number; z: number }> = [];
-  let attempts = 0;
-  while (nodes.length < 62 && attempts < 1800 && candidates.length > 0) {
-    attempts++;
-    const pick = candidates[Math.floor(rand() * candidates.length)];
-    const sx = pick.x * 1.022;
-    const sy = pick.y * 1.022;
-    const sz = pick.z * 1.022;
+  const nodes: Array<{ x: number; y: number; z: number; deep: boolean }> = [];
 
+  // Deep internal synaptic hubs
+  let attempts = 0;
+  while (nodes.length < 34 && attempts < 1400 && deepCandidates.length > 0) {
+    attempts++;
+    const pick = deepCandidates[Math.floor(rand() * deepCandidates.length)];
     const tooClose = nodes.some(
-      (n) => Math.hypot(n.x - sx, n.y - sy, n.z - sz) < 0.24
+      (n) => Math.hypot(n.x - pick.x, n.y - pick.y, n.z - pick.z) < 0.17
     );
     if (!tooClose) {
-      nodes.push({ x: sx, y: sy, z: sz });
+      nodes.push({ x: pick.x, y: pick.y, z: pick.z, deep: true });
+    }
+  }
+
+  // Cortical & cerebellar surface synaptic nodes
+  attempts = 0;
+  while (nodes.length < 84 && attempts < 2200 && surfaceCandidates.length > 0) {
+    attempts++;
+    const pick =
+      surfaceCandidates[Math.floor(rand() * surfaceCandidates.length)];
+    const sx = pick.x * 1.016;
+    const sy = pick.y * 1.016;
+    const sz = pick.z * 1.016;
+    const tooClose = nodes.some(
+      (n) => Math.hypot(n.x - sx, n.y - sy, n.z - sz) < 0.21
+    );
+    if (!tooClose) {
+      nodes.push({ x: sx, y: sy, z: sz, deep: false });
     }
   }
 
@@ -149,6 +253,7 @@ function buildSurfaceNeuralGraph(meshes: THREE.Mesh[]): SurfaceNeuralGraph {
   const nodeColors = new Float32Array(nodes.length * 3);
 
   const cyan = new THREE.Color("#7dd3fc");
+  const brightCyan = new THREE.Color("#38bdf8");
   const cobalt = new THREE.Color("#60a5fa");
   const violet = new THREE.Color("#a78bfa");
   const tmpColor = new THREE.Color();
@@ -158,7 +263,9 @@ function buildSurfaceNeuralGraph(meshes: THREE.Mesh[]): SurfaceNeuralGraph {
     nodePositions[idx * 3 + 1] = n.y;
     nodePositions[idx * 3 + 2] = n.z;
 
-    if (idx % 4 === 0) {
+    if (n.deep) {
+      tmpColor.copy(idx % 3 === 0 ? violet : brightCyan);
+    } else if (idx % 4 === 0) {
       tmpColor.copy(violet);
     } else if (idx % 2 === 0) {
       tmpColor.copy(cyan);
@@ -174,7 +281,7 @@ function buildSurfaceNeuralGraph(meshes: THREE.Mesh[]): SurfaceNeuralGraph {
   const edges: CurvedEdge[] = [];
   const lineVerts: number[] = [];
   const lineCols: number[] = [];
-  const segments = 5;
+  const segments = 6;
 
   for (let i = 0; i < nodes.length; i++) {
     const a = nodes[i];
@@ -183,16 +290,18 @@ function buildSurfaceNeuralGraph(meshes: THREE.Mesh[]): SurfaceNeuralGraph {
     for (let j = i + 1; j < nodes.length; j++) {
       const b = nodes[j];
       const dist = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-      if (dist < 0.56) {
+      const maxDist = a.deep || b.deep ? 0.54 : 0.48;
+      if (dist < maxDist) {
         nearby.push({ j, dist });
       }
     }
 
     nearby.sort((p, q) => p.dist - q.dist);
-    const links = Math.min(3, nearby.length);
+    const links = Math.min(a.deep ? 4 : 3, nearby.length);
 
     for (let k = 0; k < links; k++) {
       const b = nodes[nearby[k].j];
+      const isDeep = a.deep || b.deep;
       const arcPoints: Array<{ x: number; y: number; z: number }> = [];
       const avgRadius =
         (Math.hypot(a.x, a.y, a.z) + Math.hypot(b.x, b.y, b.z)) * 0.5;
@@ -203,8 +312,7 @@ function buildSurfaceNeuralGraph(meshes: THREE.Mesh[]): SurfaceNeuralGraph {
         const ly = a.y + (b.y - a.y) * t;
         const lz = a.z + (b.z - a.z) * t;
 
-        // Arch subtly outward along the brain surface normal so lines never clip inside
-        const arch = Math.sin(t * Math.PI) * 0.065;
+        const arch = Math.sin(t * Math.PI) * (isDeep ? 0.035 : 0.045);
         const len = Math.hypot(lx, ly, lz) || 1;
         const targetLen = len + arch * (avgRadius / len);
         const factor = targetLen / len;
@@ -216,10 +324,16 @@ function buildSurfaceNeuralGraph(meshes: THREE.Mesh[]): SurfaceNeuralGraph {
         });
       }
 
-      edges.push({ points: arcPoints });
+      edges.push({ points: arcPoints, isDeep });
 
-      const colA = (i + k) % 3 === 0 ? violet : cyan;
-      const colB = cobalt;
+      const colA = isDeep
+        ? (i + k) % 3 === 0
+          ? violet
+          : brightCyan
+        : (i + k) % 4 === 0
+          ? violet
+          : cyan;
+      const colB = isDeep ? brightCyan : cobalt;
 
       for (let s = 0; s < segments; s++) {
         const p0 = arcPoints[s];
@@ -230,15 +344,16 @@ function buildSurfaceNeuralGraph(meshes: THREE.Mesh[]): SurfaceNeuralGraph {
     }
   }
 
-  const pulses: SurfaceNeuralGraph["pulses"] = [];
+  const pulses: NeuralGraph["pulses"] = [];
   if (edges.length > 0) {
-    const pulseCount = Math.min(28, Math.max(12, Math.floor(edges.length / 2)));
+    const pulseCount = Math.min(44, Math.max(20, Math.floor(edges.length / 2)));
     for (let i = 0; i < pulseCount; i++) {
       pulses.push({
         edgeIndex: Math.floor(rand() * edges.length),
-        speed: 0.42 + rand() * 0.65,
+        speed: 0.45 + rand() * 0.72,
         phase: rand(),
         reverse: rand() > 0.5,
+        isViolet: rand() > 0.65,
       });
     }
   }
@@ -269,6 +384,63 @@ function sampleEdgePoint(edge: CurvedEdge, u: number) {
   };
 }
 
+function createHolographicGlassMaterial(
+  baseColor: string,
+  rimColor: string,
+  accentColor: string,
+  baseAlpha: number,
+  rimStrength: number
+) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthFunc: THREE.LessEqualDepth,
+    side: THREE.FrontSide,
+    uniforms: {
+      uBaseColor: { value: new THREE.Color(baseColor) },
+      uRimColor: { value: new THREE.Color(rimColor) },
+      uAccentColor: { value: new THREE.Color(accentColor) },
+      uBaseAlpha: { value: baseAlpha },
+      uRimStrength: { value: rimStrength },
+    },
+    vertexShader: `
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
+      varying vec3 vLocalPos;
+
+      void main() {
+        vLocalPos = position;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        vNormalView = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPosition.xyz);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uBaseColor;
+      uniform vec3 uRimColor;
+      uniform vec3 uAccentColor;
+      uniform float uBaseAlpha;
+      uniform float uRimStrength;
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
+      varying vec3 vLocalPos;
+
+      void main() {
+        vec3 n = normalize(vNormalView);
+        vec3 v = normalize(vViewDir);
+        float ndotv = clamp(dot(n, v), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndotv, 2.35);
+        float spec = pow(clamp(dot(reflect(-normalize(vec3(0.45, 0.78, 0.52)), n), -v), 0.0, 1.0), 22.0);
+        vec3 rim = mix(uRimColor, uAccentColor, smoothstep(-0.08, 0.08, vLocalPos.z) * 0.48);
+        vec3 color = uBaseColor * (0.38 + 0.62 * ndotv) + rim * (fresnel * uRimStrength) + vec3(0.82, 0.94, 1.0) * (spec * 0.8);
+        float alpha = clamp(uBaseAlpha + fresnel * 0.78 + spec * 0.35, 0.0, 0.94);
+        gl_FragColor = vec4(color, alpha);
+      }
+    `,
+  });
+}
+
 function AestheticBrainScene({
   pointerTilt,
   reducedMotion,
@@ -276,7 +448,7 @@ function AestheticBrainScene({
   pointerTilt: { current: { x: number; y: number } };
   reducedMotion: boolean;
 }) {
-  const gltf = useGLTF("/models/brain.glb");
+  const gltf = useGLTF("/models/brain.glb", "/draco/");
   const rootRef = useRef<THREE.Group>(null);
   const ringOneRef = useRef<THREE.Mesh>(null);
   const ringTwoRef = useRef<THREE.Mesh>(null);
@@ -284,75 +456,118 @@ function AestheticBrainScene({
 
   const glowTex = useMemo(() => createGlowTexture(), []);
 
-  // Crisp glossy obsidian-sapphire cortex material that reveals every fold clearly
-  const cortexMaterial = useMemo(
+  // Depth-only prepass keeps only the crisp frontmost cortical & cerebellar surface
+  const depthOnlyMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        colorWrite: false,
+        depthWrite: true,
+        side: THREE.FrontSide,
+      }),
+    []
+  );
+
+  // Translucent sapphire-glass cortex material with bright cyan/violet Fresnel gyri highlights
+  const cortexGlassMaterial = useMemo(
+    () =>
+      createHolographicGlassMaterial(
+        "#0b1c44",
+        "#67d2ff",
+        "#a78bfa",
+        0.12,
+        1.85
+      ),
+    []
+  );
+
+  // Subtle metallic specular sheen layer for crisp sulci depth
+  const cortexSheenMaterial = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color("#132b63"),
-        emissive: new THREE.Color("#0c2459"),
-        emissiveIntensity: 0.42,
-        roughness: 0.24,
-        metalness: 0.28,
-        clearcoat: 0.95,
-        clearcoatRoughness: 0.14,
-        iridescence: 0.5,
-        iridescenceIOR: 1.35,
-      }),
-    []
-  );
-
-  // Subtle luminous Fresnel rim shell around the opaque sculpted cortex
-  const rimMaterial = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
+        color: new THREE.Color("#143275"),
+        emissive: new THREE.Color("#081b45"),
+        emissiveIntensity: 0.3,
+        roughness: 0.16,
+        metalness: 0.2,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.1,
         transparent: true,
+        opacity: 0.16,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        uniforms: {
-          uRimColor: { value: new THREE.Color("#4cc2ff") },
-          uAccentColor: { value: new THREE.Color("#8b5cf6") },
-        },
-        vertexShader: `
-          varying vec3 vNormalView;
-          varying vec3 vViewDir;
-          varying vec3 vLocalPos;
-
-          void main() {
-            vLocalPos = position;
-            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-            vNormalView = normalize(normalMatrix * normal);
-            vViewDir = normalize(-mvPosition.xyz);
-            gl_Position = projectionMatrix * mvPosition;
-          }
-        `,
-        fragmentShader: `
-          uniform vec3 uRimColor;
-          uniform vec3 uAccentColor;
-          varying vec3 vNormalView;
-          varying vec3 vViewDir;
-          varying vec3 vLocalPos;
-
-          void main() {
-            float ndotv = clamp(dot(normalize(vNormalView), normalize(vViewDir)), 0.0, 1.0);
-            float rim = pow(1.0 - ndotv, 2.5);
-            vec3 col = mix(uRimColor, uAccentColor, smoothstep(-0.6, 0.8, vLocalPos.z) * 0.45);
-            gl_FragColor = vec4(col * rim * 1.15, rim * 0.72);
-          }
-        `,
+        depthFunc: THREE.LessEqualDepth,
       }),
     []
   );
 
-  const { brainMeshes, graph } = useMemo(() => {
-    const meshes: THREE.Mesh[] = [];
+  // Cerebellum & brainstem translucent sculpted glass with indigo-cyan edge glow
+  const cerebellumMaterial = useMemo(
+    () =>
+      createHolographicGlassMaterial(
+        "#102354",
+        "#7dd3fc",
+        "#a78bfa",
+        0.24,
+        1.65
+      ),
+    []
+  );
+
+  // Deep internal neural structures & white-matter tracts glowing inside the cortex
+  const tractsMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color("#38bdf8"),
+        transparent: true,
+        opacity: 0.65,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    []
+  );
+
+  const deepCoreMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color("#818cf8"),
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    []
+  );
+
+  const { parts, center, normScale, graph } = useMemo(() => {
+    const collected: ClassifiedMesh[] = [];
+    const box = new THREE.Box3();
+    let idx = 0;
+
     gltf.scene.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
-        meshes.push(obj);
+      if (obj instanceof THREE.Mesh && obj.geometry) {
+        const kind = classifyAnatomyMesh(obj.name);
+        if (!kind) return;
+        collected.push({
+          key: `${obj.uuid}-${idx++}`,
+          geometry: obj.geometry,
+          kind,
+        });
+        box.expandByObject(obj);
       }
     });
+
+    const boxCenter = new THREE.Vector3();
+    const boxSize = new THREE.Vector3();
+    box.getCenter(boxCenter);
+    box.getSize(boxSize);
+
+    const maxDim = Math.max(boxSize.x, boxSize.y, boxSize.z) || 1;
+    const scale = 1.92 / maxDim;
+
     return {
-      brainMeshes: meshes,
-      graph: buildSurfaceNeuralGraph(meshes),
+      parts: collected,
+      center: boxCenter,
+      normScale: scale,
+      graph: buildNeuralGraph(collected, boxCenter, scale),
     };
   }, [gltf.scene]);
 
@@ -367,11 +582,23 @@ function AestheticBrainScene({
 
   useEffect(() => {
     return () => {
-      cortexMaterial.dispose();
-      rimMaterial.dispose();
+      depthOnlyMaterial.dispose();
+      cortexGlassMaterial.dispose();
+      cortexSheenMaterial.dispose();
+      cerebellumMaterial.dispose();
+      tractsMaterial.dispose();
+      deepCoreMaterial.dispose();
       glowTex?.dispose();
     };
-  }, [cortexMaterial, rimMaterial, glowTex]);
+  }, [
+    depthOnlyMaterial,
+    cortexGlassMaterial,
+    cortexSheenMaterial,
+    cerebellumMaterial,
+    tractsMaterial,
+    deepCoreMaterial,
+    glowTex,
+  ]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -379,11 +606,11 @@ function AestheticBrainScene({
 
     if (rootRef.current) {
       if (!reducedMotion) {
-        rootRef.current.rotation.y += dt * 0.22;
-        rootRef.current.position.y = Math.sin(t * 1.15) * 0.04;
+        rootRef.current.rotation.y += dt * 0.2;
+        rootRef.current.position.y = Math.sin(t * 1.15) * 0.035;
       }
 
-      const targetX = 0.14 + pointerTilt.current.y * 0.16;
+      const targetX = 0.12 + pointerTilt.current.y * 0.16;
       const targetZ = -pointerTilt.current.x * 0.1;
       rootRef.current.rotation.x = THREE.MathUtils.lerp(
         rootRef.current.rotation.x,
@@ -399,10 +626,10 @@ function AestheticBrainScene({
 
     if (!reducedMotion) {
       if (ringOneRef.current) {
-        ringOneRef.current.rotation.z += dt * 0.16;
+        ringOneRef.current.rotation.z += dt * 0.15;
       }
       if (ringTwoRef.current) {
-        ringTwoRef.current.rotation.z -= dt * 0.12;
+        ringTwoRef.current.rotation.z -= dt * 0.11;
       }
     }
 
@@ -424,12 +651,21 @@ function AestheticBrainScene({
         posAttr.setXYZ(i, pt.x, pt.y, pt.z);
 
         const intensity = Math.sin(progress * Math.PI);
-        colAttr.setXYZ(
-          i,
-          0.45 * intensity + 0.2,
-          0.88 * intensity + 0.18,
-          1.0 * intensity + 0.25
-        );
+        if (pulse.isViolet) {
+          colAttr.setXYZ(
+            i,
+            0.72 * intensity + 0.24,
+            0.52 * intensity + 0.2,
+            1.0 * intensity + 0.3
+          );
+        } else {
+          colAttr.setXYZ(
+            i,
+            0.42 * intensity + 0.22,
+            0.9 * intensity + 0.2,
+            1.0 * intensity + 0.28
+          );
+        }
       }
 
       posAttr.needsUpdate = true;
@@ -439,40 +675,96 @@ function AestheticBrainScene({
 
   return (
     <>
-      {/* Studio 3-point lighting so cortical folds read with crisp 3D depth */}
-      <ambientLight intensity={0.45} color="#93c5fd" />
+      {/* Studio rim lighting for translucent holographic depth */}
+      <ambientLight intensity={0.55} color="#93c5fd" />
       <directionalLight
-        position={[3.5, 4.2, 3.2]}
-        intensity={2.6}
+        position={[3.5, 4.4, 3.2]}
+        intensity={2.8}
         color="#e0f2fe"
       />
       <directionalLight
         position={[-3.8, 1.5, -2.5]}
-        intensity={2.1}
+        intensity={2.2}
         color="#8b5cf6"
       />
       <pointLight
-        position={[0, -2.6, 2.4]}
-        intensity={1.6}
+        position={[0, 0, 0.2]}
+        intensity={1.9}
         color="#38bdf8"
-        distance={8}
+        distance={3.2}
       />
 
-      <group ref={rootRef} rotation={[0.14, -1.15, 0]} scale={0.96}>
-        {/* Crisp Sculpted MRI Cortical Mesh */}
-        {brainMeshes.map((mesh) => (
-          <group key={mesh.uuid}>
-            <mesh geometry={mesh.geometry} material={cortexMaterial} />
-            <mesh
-              geometry={mesh.geometry}
-              material={rimMaterial}
-              scale={1.006}
-            />
-          </group>
-        ))}
+      <group ref={rootRef} rotation={[0.12, -1.25, 0]} scale={0.96}>
+        {/* Centered and normalized anatomical multi-part brain */}
+        <group
+          scale={normScale}
+          position={[
+            -center.x * normScale,
+            -center.y * normScale,
+            -center.z * normScale,
+          ]}
+        >
+          {parts.map((part) => {
+            if (part.kind === "tracts") {
+              return (
+                <mesh
+                  key={part.key}
+                  geometry={part.geometry}
+                  material={tractsMaterial}
+                  renderOrder={1}
+                />
+              );
+            }
+            if (part.kind === "deep") {
+              return (
+                <mesh
+                  key={part.key}
+                  geometry={part.geometry}
+                  material={deepCoreMaterial}
+                  renderOrder={1}
+                />
+              );
+            }
+            if (part.kind === "cerebellum" || part.kind === "brainstem") {
+              return (
+                <group key={part.key}>
+                  <mesh
+                    geometry={part.geometry}
+                    material={depthOnlyMaterial}
+                    renderOrder={2}
+                  />
+                  <mesh
+                    geometry={part.geometry}
+                    material={cerebellumMaterial}
+                    renderOrder={3}
+                  />
+                </group>
+              );
+            }
+            return (
+              <group key={part.key}>
+                <mesh
+                  geometry={part.geometry}
+                  material={depthOnlyMaterial}
+                  renderOrder={2}
+                />
+                <mesh
+                  geometry={part.geometry}
+                  material={cortexSheenMaterial}
+                  renderOrder={3}
+                />
+                <mesh
+                  geometry={part.geometry}
+                  material={cortexGlassMaterial}
+                  renderOrder={4}
+                />
+              </group>
+            );
+          })}
+        </group>
 
-        {/* Surface-Hugging Neural Pathways */}
-        <lineSegments>
+        {/* Internal & Surface Neural Pathways */}
+        <lineSegments renderOrder={5}>
           <bufferGeometry>
             <bufferAttribute
               attach="attributes-position"
@@ -486,14 +778,14 @@ function AestheticBrainScene({
           <lineBasicMaterial
             vertexColors
             transparent
-            opacity={0.45}
+            opacity={0.56}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
           />
         </lineSegments>
 
-        {/* Cortical Synaptic Nodes */}
-        <points>
+        {/* Glowing Synaptic Hubs */}
+        <points renderOrder={6}>
           <bufferGeometry>
             <bufferAttribute
               attach="attributes-position"
@@ -506,18 +798,18 @@ function AestheticBrainScene({
           </bufferGeometry>
           <pointsMaterial
             map={glowTex}
-            size={0.11}
+            size={0.125}
             sizeAttenuation
             vertexColors
             transparent
-            opacity={0.95}
+            opacity={0.98}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
           />
         </points>
 
-        {/* Animated Synaptic Pulses */}
-        <points ref={pulsePointsRef}>
+        {/* Animated Neural Signal Pulses */}
+        <points ref={pulsePointsRef} renderOrder={7}>
           <bufferGeometry>
             <bufferAttribute
               attach="attributes-position"
@@ -572,7 +864,7 @@ function AestheticBrainScene({
   );
 }
 
-useGLTF.preload("/models/brain.glb");
+useGLTF.preload("/models/brain.glb", "/draco/");
 
 function FallbackBrainImage() {
   return (
@@ -664,7 +956,7 @@ export function NeuralBrain3D({ className }: NeuralBrain3DProps) {
             alpha: true,
             antialias: true,
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.15,
+            toneMappingExposure: 1.18,
             powerPreference: "high-performance",
           }}
         >
