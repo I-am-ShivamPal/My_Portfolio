@@ -34,6 +34,7 @@ import {
   ProjectThumbnail,
 } from "@/src/components/dashboard/ProjectVisuals";
 import { TechLogo } from "@/src/components/dashboard/TechLogo";
+import { TechStackLink } from "@/src/components/dashboard/TechStackLink";
 import type {
   CaseStudyWorkflowStageKey,
   ProjectCaseStudyContent,
@@ -248,7 +249,12 @@ export function CaseStudyView({
             </div>
             <div className="case-study-stack-grid">
               {content.techStack.map((item) => (
-                <div className="case-study-tech-card" key={item.name}>
+                <TechStackLink
+                  key={item.name}
+                  tech={item.key}
+                  label={item.name}
+                  className="case-study-tech-card"
+                >
                   <div className="case-study-tech-head">
                     <span className="case-study-tech-icon">
                       <TechLogo tech={item.key} />
@@ -259,7 +265,7 @@ export function CaseStudyView({
                     </div>
                   </div>
                   <p>{item.role}</p>
-                </div>
+                </TechStackLink>
               ))}
             </div>
           </article>

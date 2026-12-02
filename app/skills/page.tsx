@@ -5,6 +5,7 @@ import { Cpu, Layers } from "lucide-react";
 import { DashboardShell } from "@/src/components/dashboard/DashboardShell";
 import { AiPipelineVisual } from "@/src/components/dashboard/SkillsVisuals";
 import { TechLogo } from "@/src/components/dashboard/TechLogo";
+import { TechStackLink } from "@/src/components/dashboard/TechStackLink";
 import { SKILL_CATEGORIES } from "@/src/data/skills";
 
 export default function SkillsPage() {
@@ -83,10 +84,15 @@ export default function SkillsPage() {
 
                 <div className="skill-pill-list">
                   {category.items.map((item) => (
-                    <span className="skill-tech-pill" key={item.label}>
+                    <TechStackLink
+                      key={item.label}
+                      tech={item.key}
+                      label={item.label}
+                      className="skill-tech-pill"
+                    >
                       <TechLogo tech={item.key} />
                       <span>{item.label}</span>
-                    </span>
+                    </TechStackLink>
                   ))}
                 </div>
               </motion.article>

@@ -18,10 +18,10 @@ import { GithubIcon, LinkedinIcon } from "@/src/components/ui/SocialIcons";
 import { CONTACT_INFO } from "@/src/data/contact";
 import { PROJECTS } from "@/src/data/projects";
 
-const NeuralBrain3D = dynamic(
+const DeveloperDesk3D = dynamic(
   () =>
-    import("@/src/components/dashboard/NeuralBrain3D").then(
-      (mod) => mod.NeuralBrain3D
+    import("@/src/components/dashboard/DeveloperDesk3D").then(
+      (mod) => mod.DeveloperDesk3D
     ),
   {
     ssr: false,
@@ -195,26 +195,11 @@ export default function HomePage() {
           <div className="brain-orbit orbit-one" aria-hidden="true" />
           <div className="brain-orbit orbit-two" aria-hidden="true" />
 
-          <NeuralBrain3D className="brain-media" />
+          <DeveloperDesk3D className="brain-media" />
 
           <span className="orbit-node node-one" aria-hidden="true" />
           <span className="orbit-node node-two" aria-hidden="true" />
           <span className="orbit-node node-three" aria-hidden="true" />
-
-          <div className="brain-info-card">
-            <div className="brain-info-top">
-              <div className="brain-chip-icon">
-                <Cpu size={17} />
-              </div>
-              <div>
-                <span>Case Studies</span>
-                <strong>{displayedProjectsCount}</strong>
-              </div>
-            </div>
-            <div className="mini-wave">
-              <WaveSparkline variant="purple" />
-            </div>
-          </div>
         </div>
       </section>
 

@@ -7,6 +7,7 @@ import {
   OrganizationMark,
   TechLogo,
 } from "@/src/components/dashboard/ExperienceVisuals";
+import { TechStackLink } from "@/src/components/dashboard/TechStackLink";
 import { EXPERIENCE_TIMELINE } from "@/src/data/experience";
 
 export default function ExperiencePage() {
@@ -130,10 +131,15 @@ export default function ExperiencePage() {
                 {entry.tech.length > 0 && (
                   <div className="timeline-tech-row" aria-label="Technologies used">
                     {entry.tech.map((techItem) => (
-                      <span className="timeline-tech-pill" key={techItem.label}>
+                      <TechStackLink
+                        key={techItem.label}
+                        tech={techItem.key}
+                        label={techItem.label}
+                        className="timeline-tech-pill"
+                      >
                         <TechLogo tech={techItem.key} />
                         <span>{techItem.label}</span>
-                      </span>
+                      </TechStackLink>
                     ))}
                   </div>
                 )}
