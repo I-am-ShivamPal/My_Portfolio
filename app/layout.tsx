@@ -1,5 +1,6 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import { PowerProvider } from "@/src/components/dashboard/PowerContext";
 
 export const metadata: Metadata = {
   title: "Shivam Pal | AI/ML Developer",
@@ -13,7 +14,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" data-scroll-behavior="smooth">
-      <body>{children}</body>
+      <body>
+        <PowerProvider>{children}</PowerProvider>
+      </body>
     </html>
   );
 }
