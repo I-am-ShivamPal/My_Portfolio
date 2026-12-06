@@ -1,11 +1,12 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import {
+  ArrowUpRight,
   Box,
   ChartNoAxesColumn,
   ChevronLeft,
@@ -20,11 +21,13 @@ import {
   Search,
   Share,
   UserRound,
+  X,
 } from "lucide-react";
 import { LiquidPowerButton } from "@/src/components/dashboard/LiquidPowerButton";
 import { usePowerControl } from "@/src/components/dashboard/PowerContext";
 import { GithubIcon, LinkedinIcon } from "@/src/components/ui/SocialIcons";
 import { CONTACT_INFO } from "@/src/data/contact";
+import { PROJECTS } from "@/src/data/projects";
 
 interface DashboardShellProps {
   children: ReactNode;
@@ -59,8 +62,92 @@ export function DashboardShell({
   } = usePowerControl();
 
   const [settledOffCount, setSettledOffCount] = useState<number | null>(0);
+  const [settledOnCount, setSettledOnCount] = useState<number | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [activeResultIndex, setActiveResultIndex] = useState(0);
   const restoreFocusOnPowerOnRef = useRef(false);
   const focusFloatingOnPowerOffRef = useRef(false);
+  const searchWrapRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const filteredProjects = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return PROJECTS;
+
+    return PROJECTS.filter((project) =>
+      [
+        project.title,
+        project.overviewSubtitle,
+        project.description,
+        ...project.categories,
+        ...project.tech,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query)
+    );
+  }, [searchQuery]);
+
+  const safeActiveIndex = Math.min(
+    activeResultIndex,
+    Math.max(filteredProjects.length - 1, 0)
+  );
+
+  useEffect(() => {
+    if (!isSearchOpen) return;
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        searchWrapRef.current &&
+        !searchWrapRef.current.contains(event.target as Node)
+      ) {
+        setIsSearchOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [isSearchOpen]);
+
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") {
+      setIsSearchOpen(false);
+      searchInputRef.current?.blur();
+      return;
+    }
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setIsSearchOpen(true);
+      if (filteredProjects.length > 0) {
+        setActiveResultIndex((prev) => (prev + 1) % filteredProjects.length);
+      }
+      return;
+    }
+
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setIsSearchOpen(true);
+      if (filteredProjects.length > 0) {
+        setActiveResultIndex(
+          (prev) => (prev - 1 + filteredProjects.length) % filteredProjects.length
+        );
+      }
+      return;
+    }
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      const targetProject = filteredProjects[safeActiveIndex];
+      setIsSearchOpen(false);
+      if (targetProject) {
+        router.push(`/projects/${targetProject.slug}`);
+      } else {
+        router.push("/projects");
+      }
+    }
+  };
 
   useEffect(() => {
     if (transitionCount === 0) return;
@@ -122,6 +209,7 @@ export function DashboardShell({
           : "overview";
 
   const frameHidden = !isPoweredOn && settledOffCount === transitionCount;
+  const isFrameSettledOn = isPoweredOn && settledOnCount === transitionCount;
 
   return (
     <main className="portfolio-scene">
@@ -160,7 +248,9 @@ export function DashboardShell({
         />
 
         <motion.div
-          className="browser-frame-stage"
+          className={`browser-frame-stage ${
+            isFrameSettledOn ? "is-settled-on" : ""
+          }`}
           initial={false}
           animate={
             shouldReduceMotion
@@ -174,13 +264,11 @@ export function DashboardShell({
                     clipPath: IRIS_OPEN,
                     scale: 1,
                     opacity: 1,
-                    filter: "brightness(1)",
                   }
                 : {
                     clipPath: IRIS_CLOSED,
                     scale: 0.94,
                     opacity: 0,
-                    filter: "brightness(0.45)",
                   }
           }
           transition={
@@ -195,17 +283,17 @@ export function DashboardShell({
                     },
                     scale: { type: "spring", stiffness: 250, damping: 25 },
                     opacity: { duration: 0.28, ease: "easeOut" },
-                    filter: { duration: 0.48, ease: "easeOut" },
                   }
                 : {
                     clipPath: { duration: 0.56, ease: [0.4, 0, 0.2, 1] },
                     scale: { duration: 0.48, ease: [0.4, 0, 0.2, 1] },
                     opacity: { duration: 0.42, delay: 0.1, ease: "easeIn" },
-                    filter: { duration: 0.28, ease: "easeOut" },
                   }
           }
           onAnimationComplete={() => {
-            if (!isPoweredOn) {
+            if (isPoweredOn) {
+              setSettledOnCount(transitionCount);
+            } else {
               setSettledOffCount(transitionCount);
             }
           }}
@@ -293,15 +381,136 @@ export function DashboardShell({
                 ))}
               </nav>
 
-              <Link
-                href="/projects"
-                className="dashboard-search"
-                aria-label="Open project search on Projects page"
-                title="Open search on Projects page"
-              >
-                <span>Open project search...</span>
-                <Search size={14} />
-              </Link>
+              <div className="dashboard-search-wrap" ref={searchWrapRef}>
+                <div
+                  className={`dashboard-search ${
+                    isSearchOpen ? "is-open" : ""
+                  }`}
+                  onClick={() => {
+                    setIsSearchOpen(true);
+                    searchInputRef.current?.focus();
+                  }}
+                >
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    className="dashboard-search-input"
+                    value={searchQuery}
+                    onFocus={() => setIsSearchOpen(true)}
+                    onChange={(event) => {
+                      setSearchQuery(event.target.value);
+                      setIsSearchOpen(true);
+                      setActiveResultIndex(0);
+                    }}
+                    onKeyDown={handleSearchKeyDown}
+                    placeholder="Open project search..."
+                    aria-label="Search projects"
+                    role="combobox"
+                    aria-expanded={isSearchOpen}
+                    aria-controls="dashboard-search-results"
+                    aria-autocomplete="list"
+                  />
+
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      className="dashboard-search-clear"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setSearchQuery("");
+                        setActiveResultIndex(0);
+                        searchInputRef.current?.focus();
+                      }}
+                      aria-label="Clear search"
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className="dashboard-search-submit"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      const targetProject = filteredProjects[safeActiveIndex];
+                      if (searchQuery.trim() && targetProject) {
+                        setIsSearchOpen(false);
+                        router.push(`/projects/${targetProject.slug}`);
+                      } else {
+                        setIsSearchOpen(true);
+                        searchInputRef.current?.focus();
+                      }
+                    }}
+                    aria-label="Submit project search"
+                  >
+                    <Search size={14} />
+                  </button>
+                </div>
+
+                {isSearchOpen && (
+                  <div
+                    id="dashboard-search-results"
+                    className="dashboard-search-dropdown"
+                    role="listbox"
+                    aria-label="Matching projects"
+                  >
+                    {filteredProjects.length > 0 ? (
+                      <div className="dashboard-search-list">
+                        {filteredProjects.map((project, index) => {
+                          const ProjectIcon = project.icon;
+                          const isHighlighted = index === safeActiveIndex;
+
+                          return (
+                            <Link
+                              key={project.slug}
+                              href={`/projects/${project.slug}`}
+                              role="option"
+                              aria-selected={isHighlighted}
+                              className={`dashboard-search-item ${
+                                isHighlighted ? "is-active" : ""
+                              }`}
+                              onMouseEnter={() => setActiveResultIndex(index)}
+                              onClick={() => setIsSearchOpen(false)}
+                            >
+                              <span
+                                className="dashboard-search-item-icon"
+                                aria-hidden="true"
+                              >
+                                <ProjectIcon size={15} />
+                              </span>
+                              <span className="dashboard-search-item-copy">
+                                <strong>{project.title}</strong>
+                                <span>
+                                  {project.overviewSubtitle} ·{" "}
+                                  {project.tech.slice(0, 2).join(", ")}
+                                </span>
+                              </span>
+                              <ArrowUpRight
+                                size={14}
+                                className="dashboard-search-item-arrow"
+                                aria-hidden="true"
+                              />
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="dashboard-search-empty">
+                        No projects matching &ldquo;{searchQuery.trim()}&rdquo;
+                      </div>
+                    )}
+
+                    <Link
+                      href="/projects"
+                      className="dashboard-search-footer"
+                      onClick={() => setIsSearchOpen(false)}
+                    >
+                      <span>Browse all projects</span>
+                      <ArrowUpRight size={13} />
+                    </Link>
+                  </div>
+                )}
+              </div>
 
               <div className="header-actions">
                 <div className="social-links">
